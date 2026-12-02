@@ -34,6 +34,15 @@ conda activate churn
 
 На Linux и в CI те же шаги запускаются как `python -m src.<модуль>` (см. `.github/workflows/ci.yml`).
 
+## Веб-интерфейс
+
+```powershell
+conda activate churn
+.\run.ps1 serve
+```
+
+Потом в браузере: http://127.0.0.1:8000/ — анкета клиента, вероятность ухода и рекомендация, предлагать ли скидку. Остановка сервиса: Ctrl+C.
+
 ## API
 
 ```powershell

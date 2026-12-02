@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прогноз оттока клиентов</title>
+<script>
+  // Тема и язык до первой отрисовки, чтобы не было мигания.
+  (function () {
+    var t = localStorage.getItem("churn.theme");
+    if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+    var l = localStorage.getItem("churn.lang");
+    if (l) document.documentElement.lang = l;
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafafa; --card: #ffffff; --raised: #f4f4f5; --field: #ffffff;
+    --text: #171717; --text-2: #525252; --muted: #737373;
+    --line: rgba(23, 23, 23, .08); --line-strong: rgba(23, 23, 23, .16);
+    --accent: #0e6378; --accent-ink: #0e6378;
+    --btn: #0e6378; --btn-hover: #0b5263; --btn-text: #ffffff;
+    --neg: #dc2626; --neg-ink: #b91c1c; --neg-soft: rgba(220, 38, 38, .08);
+    --pos: #16a34a; --pos-ink: #15803d; --pos-soft: rgba(22, 163, 74, .08);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .05);
+    --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --sans: "IBM Plex Sans", system-ui, "Segoe UI", Roboto, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --bg: #141415; --card: #19191b; --raised: #232325; --field: #1e1e20;
+    --text: #ededed; --text-2: #a1a1a6; --muted: #85858b;
+    --line: rgba(237, 237, 237, .08); --line-strong: rgba(237, 237, 237, .14);
+    --accent: #5fb3c7; --accent-ink: #7cc4d5;
+    --btn: #ededed; --btn-hover: #ffffff; --btn-text: #141415;
+    --neg: #e5484d; --neg-ink: #ff6b6f; --neg-soft: rgba(229, 72, 77, .12);
+    --pos: #4cc38a; --pos-ink: #4cc38a; --pos-soft: rgba(76, 195, 138, .12);
+    --shadow: none;
+    --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2385858b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 400 14px/20px var(--sans); background: var(--bg); color: var(--text);
+         -webkit-font-smoothing: antialiased; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Шапка */
+  header { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 32px;
+           background: var(--card); border-bottom: 1px solid var(--line); }
+  .brand { font-size: 16px; font-weight: 500; margin: 0; white-space: nowrap; }
+  .health { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px;
+            color: var(--text-2); min-width: 0; }
+  .health .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.ok { background: var(--pos); } .dot.bad { background: var(--neg); }
+  .tools { display: flex; align-items: center; gap: 8px; }
+  .seg { display: flex; padding: 2px; gap: 2px; background: var(--raised); border-radius: 8px; }
+  .seg button { height: 28px; min-width: 36px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent;
+                font: 500 12px/1 var(--mono); color: var(--muted); cursor: pointer;
+                transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--text);
+                                     box-shadow: 0 0 0 1px var(--line), var(--shadow); }
+  .icon-btn { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line);
+              border-radius: 8px; background: var(--card); color: var(--text-2); cursor: pointer;
+              transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .icon-btn:hover { background: var(--raised); color: var(--text); }
+  .icon-btn svg { width: 16px; height: 16px; }
+  [data-theme="dark"] .i-moon, [data-theme="light"] .i-sun { display: none; }
+
+  /* Раскладка */
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; max-width: 1320px;
+         margin: 0 auto; padding: 32px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+
+  /* Анкета */
+  form.card { padding: 24px; }
+  .page-title { font-size: 24px; line-height: 32px; font-weight: 500; margin: 0; }
+  .page-sub { color: var(--text-2); margin: 4px 0 0; }
+  .presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
+  .presets .lbl { color: var(--muted); font-size: 13px; margin-right: 4px; }
+  .btn { height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px;
+         background: var(--card); color: var(--text); font: 400 13px/1 var(--sans); cursor: pointer;
+         transition: background-color .15s var(--ease), border-color .15s var(--ease), transform .12s var(--ease); }
+  .btn:hover { background: var(--raised); }
+  .btn:active { transform: scale(.98); }
+  fieldset { border: 0; border-top: 1px solid var(--line); padding: 20px 0 0; margin: 24px 0 0; min-width: 0; }
+  legend { float: left; width: 100%; padding: 0; margin: 0 0 16px; font-size: 15px; font-weight: 500; }
+  .grid { clear: both; display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 16px 20px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); min-width: 0; }
+  label small { font-size: 12px; line-height: 16px; color: var(--muted); }
+
+  label .field + small { margin-top: 2px; }
+  input, select { width: 100%; height: 36px; padding: 0 12px; font: 400 14px/1 var(--sans); color: var(--text);
+                  background: var(--field); border: 1px solid var(--line-strong); border-radius: 8px;
+                  transition: border-color .15s var(--ease), background-color .15s var(--ease); }
+  input[type=number] { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  select { appearance: none; padding-right: 32px; background: var(--field) var(--chev) no-repeat right 10px center;
+           cursor: pointer; text-overflow: ellipsis; }
+  input:hover, select:hover { border-color: var(--muted); }
+  input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  select:disabled { background-color: var(--raised); color: var(--muted); border-color: var(--line); cursor: not-allowed; }
+  .invalid, .invalid:hover { border-color: var(--neg); }
+  .link { padding: 0; border: 0; background: none; font: inherit; color: var(--accent-ink); cursor: pointer;
+          text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
+  .link:hover { text-decoration-color: currentColor; }
+  .actions { display: flex; align-items: center; gap: 16px; margin-top: 32px; padding-top: 24px;
+             border-top: 1px solid var(--line); }
+  .primary { height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--btn); color: var(--btn-text);
+             font: 500 15px/1 var(--sans); cursor: pointer;
+             transition: background-color .15s var(--ease), opacity .15s var(--ease), transform .12s var(--ease); }
+  .primary:hover { background: var(--btn-hover); }
+  .primary:active { transform: scale(.98); }
+  .primary:disabled { opacity: .6; cursor: progress; }
+  .note { font-size: 13px; color: var(--muted); }
+
+  /* Досье */
+  aside { position: sticky; top: 24px; padding: 24px; overflow: hidden; }
+  .dossier-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .dossier-head h2 { font-size: 15px; font-weight: 500; margin: 0; }
+  .dossier-head .num { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .figure { margin-top: 24px; display: flex; align-items: baseline; gap: 4px; font-family: var(--mono);
+            font-variant-numeric: tabular-nums; font-weight: 500; }
+  .figure .v { font-size: 56px; line-height: 1; letter-spacing: -0.03em; }
+  .figure .u { font-size: 24px; line-height: 1; color: var(--text-2); }
+  .figure.risk .v { color: var(--neg-ink); } .figure.ok .v { color: var(--pos-ink); }
+  .figure.empty .v, .figure.empty .u { color: var(--muted); }
+  .caption { margin-top: 8px; color: var(--text-2); }
+
+  .scale { margin-top: 40px; }
+  .track { position: relative; height: 8px; border-radius: 4px; background: var(--raised); }
+  .track .zone { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 0 4px 4px 0; background: var(--neg-soft); }
+  .track .fill { position: absolute; inset: 0; border-radius: 4px; transform-origin: left center; transform: scaleX(0);
+                 transition: transform .5s var(--ease); }
+  .track .pin { position: absolute; inset: 0; transform: translateX(0); transition: transform .5s var(--ease); pointer-events: none; }
+  .track .pin::after { content: ""; position: absolute; left: 0; top: 50%; width: 14px; height: 14px; border-radius: 50%;
+                       transform: translate(-50%, -50%); background: var(--card); border: 3px solid currentColor; }
+  .risk .fill { background: var(--neg); } .risk .pin { color: var(--neg); }
+  .ok .fill { background: var(--pos); } .ok .pin { color: var(--pos); }
+  /* Подпись продукта: метка порога */
+  .thr { position: absolute; top: -8px; bottom: -8px; width: 0; border-left: 2px solid var(--text); }
+  .thr span { position: absolute; bottom: 100%; margin-bottom: 4px; transform: translateX(-50%);
+              font: 400 12px/16px var(--mono); color: var(--text); white-space: nowrap; }
+  .thr.end span { transform: translateX(-100%); }
+  .ticks { display: flex; justify-content: space-between; margin-top: 12px; font: 400 12px/16px var(--mono); color: var(--muted); }
+
+  .verdict { display: grid; grid-template-columns: 8px 1fr; gap: 4px 12px; margin-top: 24px; padding: 12px 16px; border-radius: 10px; }
+  .verdict .dot { margin-top: 6px; }
+  .verdict strong { font-weight: 500; }
+  .verdict p { grid-column: 2; margin: 0; color: var(--text-2); }
+  .verdict.risk { background: var(--neg-soft); } .verdict.risk strong { color: var(--neg-ink); } .verdict.risk .dot { background: var(--neg); }
+  .verdict.ok { background: var(--pos-soft); } .verdict.ok strong { color: var(--pos-ink); } .verdict.ok .dot { background: var(--pos); }
+
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 24px 0 0; padding-top: 16px;
+       border-top: 1px solid var(--line); font-size: 13px; }
+  dt { color: var(--muted); } dd { margin: 0; text-align: right; font-family: var(--mono); font-size: 12px;
+                                   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .empty-note { margin-top: 24px; color: var(--muted); }
+  .error { margin-top: 24px; padding: 12px 16px; border-radius: 10px; background: var(--neg-soft); color: var(--neg-ink);
+           font-size: 13px; white-space: pre-line; }
+
+  .history { margin-top: 32px; }
+  .history h3 { font-size: 13px; font-weight: 500; color: var(--text-2); margin: 0 0 8px; }
+  .history ul { list-style: none; margin: 0; padding: 0; }
+  .history li { display: grid; grid-template-columns: minmax(0, 1fr) 80px 56px; align-items: center; gap: 12px;
+                height: 36px; border-top: 1px solid var(--line); font-size: 13px; }
+  .history .id { font-family: var(--mono); font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .history .p { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .history .risk.p { color: var(--neg-ink); } .history .ok.p { color: var(--pos-ink); }
+  .mini { position: relative; height: 4px; border-radius: 2px; background: var(--raised); }
+  .mini .thr { top: -4px; bottom: -4px; border-left-width: 1px; }
+  .mini i { position: absolute; top: 50%; width: 8px; height: 8px; border-radius: 50%; transform: translate(-50%, -50%); }
+  .mini i.risk { background: var(--neg); } .mini i.ok { background: var(--pos); }
+
+  .enter { animation: rise .35s var(--ease) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 1000px) {
+    main { grid-template-columns: minmax(0, 1fr); padding: 24px 16px; }
+    aside { position: static; }
+  }
+  @media (max-width: 720px) {
+    header { padding: 0 16px; gap: 12px; }
+    .health .meta, .health .txt { display: none; }
+    .brand { font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .health { margin-left: auto; flex: none; }
+    .seg button { min-width: 32px; padding: 0 6px; }
+    form.card, aside { padding: 20px 16px; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .primary { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <p class="brand" data-i18n="brand">Прогноз оттока</p>
+  <div class="health" id="health" aria-live="polite">
+    <span class="dot"></span><span class="txt" data-i18n="health.checking">Проверка сервиса</span>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Language" id="langs">
+      <button type="button" data-lang="ru">RU</button>
+      <button type="button" data-lang="en">EN</button>
+      <button type="button" data-lang="uz">UZ</button>
+    </div>
+    <button type="button" class="icon-btn" id="themeBtn" data-i18n-aria="theme">
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <form id="form" class="card" novalidate>
+    <h1 class="page-title" data-i18n="title">Анкета абонента</h1>
+    <p class="page-sub" data-i18n="subtitle">Модель оценит вероятность ухода и подскажет, нужно ли удерживающее предложение</p>
+
+    <div class="presets">
+      <span class="lbl" data-i18n="presets">Заполнить примером</span>
+      <button type="button" class="btn" data-preset="sample" data-i18n="preset.sample">Абонент из набора</button>
+      <button type="button" class="btn" data-preset="risky" data-i18n="preset.risky">Высокий риск</button>
+      <button type="button" class="btn" data-preset="loyal" data-i18n="preset.loyal">Лояльный клиент</button>
+    </div>
+
+    <fieldset>
+      <legend data-i18n="sec.customer">Клиент</legend>
+      <div class="grid">
+        <label><span data-i18n="f.id">ID клиента</span><input class="field" name="customerID" maxlength="64" autocomplete="off">
+          <small data-i18n="h.notUsed">не используется моделью</small></label>
+        <label><span data-i18n="f.gender">Пол</span><select class="field" name="gender" data-opt="gender"></select>
+          <small data-i18n="h.audit">только для аудита, в модель не подаётся</small></label>
+        <label><span data-i18n="f.senior">Пенсионер</span><select class="field" name="SeniorCitizen" data-int data-opt="senior"></select>
+          <small data-i18n="h.audit">только для аудита, в модель не подаётся</small></label>
+        <label><span data-i18n="f.partner">Есть партнёр</span><select name="Partner" data-opt="yn"></select></label>
+        <label><span data-i18n="f.dependents">Есть дети</span><select class="field" name="Dependents" data-opt="yn"></select>
+          <small data-i18n="h.dependents">или другие родственники на содержании</small></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend data-i18n="sec.contract">Договор и оплата</legend>
+      <div class="grid">
+        <label><span data-i18n="f.tenure">Срок обслуживания, мес.</span><input class="field" name="tenure" type="number" min="0" max="120" step="1" required>
+          <small>0–120</small></label>
+        <label><span data-i18n="f.contract">Тип договора</span><select name="Contract" data-opt="contract"></select></label>
+        <label><span data-i18n="f.paperless">Электронный счёт</span><select name="PaperlessBilling" data-opt="yn"></select></label>
+        <label><span data-i18n="f.payment">Способ оплаты</span><select name="PaymentMethod" data-opt="payment"></select></label>
+        <label><span data-i18n="f.monthly">Ежемесячный платёж, $</span><input class="field" name="MonthlyCharges" type="number" min="0.01" max="1000" step="0.01" required>
+          <small data-i18n="h.monthly">больше 0, не выше 1000</small></label>
+        <label><span data-i18n="f.total">Всего оплачено, $</span>
+          <input class="field" name="TotalCharges" type="number" min="0" max="1000000" step="0.01" required>
+          <small><button type="button" class="link" id="calcTotal" data-i18n="h.calc">посчитать: срок × платёж</button></small></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend data-i18n="sec.phone">Телефония</legend>
+      <div class="grid">
+        <label><span data-i18n="f.phone">Телефонная связь</span><select name="PhoneService" data-opt="yn"></select></label>
+        <label><span data-i18n="f.lines">Несколько линий</span><select name="MultipleLines" data-phone data-opt="lines"></select></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend data-i18n="sec.internet">Интернет и доп. услуги</legend>
+      <div class="grid">
+        <label><span data-i18n="f.internet">Интернет</span><select name="InternetService" data-opt="internet"></select></label>
+        <label><span data-i18n="f.security">Онлайн-защита</span><select name="OnlineSecurity" data-inet data-opt="inet"></select></label>
+        <label><span data-i18n="f.backup">Онлайн-резервное копирование</span><select name="OnlineBackup" data-inet data-opt="inet"></select></label>
+        <label><span data-i18n="f.device">Защита устройства</span><select name="DeviceProtection" data-inet data-opt="inet"></select></label>
+        <label><span data-i18n="f.support">Техподдержка</span><select name="TechSupport" data-inet data-opt="inet"></select></label>
+        <label><span data-i18n="f.tv">Стриминг ТВ</span><select name="StreamingTV" data-inet data-opt="inet"></select></label>
+        <label><span data-i18n="f.movies">Стриминг фильмов</span><select name="StreamingMovies" data-inet data-opt="inet"></select></label>
+      </div>
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit" class="primary" id="submit" data-i18n="submit">Рассчитать прогноз</button>
+      <span class="note" data-i18n="note">Пол и признак «пенсионер» в модель не подаются</span>
+    </div>
+  </form>
+
+  <aside class="card" aria-live="polite">
+    <div class="dossier-head">
+      <h2 data-i18n="result">Результат</h2>
+      <span class="num" id="resultId"></span>
+    </div>
+    <div id="result"></div>
+    <div class="history" id="historyBox" hidden>
+      <h3 data-i18n="history">Последние расчёты</h3>
+      <ul id="history"></ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+const I18N = {
+  ru: {
+    docTitle: "Прогноз оттока клиентов", brand: "Прогноз оттока", theme: "Сменить тему",
+    "health.checking": "Проверка сервиса", "health.ok": "Сервис работает", "health.notLoaded": "Модель не загружена",
+    "health.down": "Сервис недоступен",
+    title: "Анкета абонента",
+    subtitle: "Модель оценит вероятность ухода и подскажет, нужно ли удерживающее предложение",
+    presets: "Заполнить примером", "preset.sample": "Абонент из набора", "preset.risky": "Высокий риск", "preset.loyal": "Лояльный клиент",
+    "sec.customer": "Клиент", "sec.contract": "Договор и оплата", "sec.phone": "Телефония", "sec.internet": "Интернет и доп. услуги",
+    "f.id": "ID клиента", "f.gender": "Пол", "f.senior": "Пенсионер", "f.partner": "Есть партнёр", "f.dependents": "Есть дети", "h.dependents": "или другие родственники на содержании",
+    "f.tenure": "Срок обслуживания, мес.", "f.contract": "Тип договора", "f.paperless": "Электронный счёт", "f.payment": "Способ оплаты",
+    "f.monthly": "Ежемесячный платёж, $", "f.total": "Всего оплачено, $", "f.phone": "Телефонная связь", "f.lines": "Несколько линий",
+    "f.internet": "Интернет", "f.security": "Онлайн-защита", "f.backup": "Онлайн-резервное копирование", "f.device": "Защита устройства",
+    "f.support": "Техподдержка", "f.tv": "Стриминг ТВ", "f.movies": "Стриминг фильмов",
+    "h.notUsed": "не используется моделью", "h.audit": "только для аудита, в модель не подаётся",
+    "h.monthly": "больше 0, не выше 1000", "h.calc": "посчитать: срок × платёж",
+    submit: "Рассчитать прогноз", busy: "Считаем…", note: "Пол и признак «пенсионер» в модель не подаются",
+    result: "Результат", history: "Последние расчёты", noId: "без ID",
+    empty: "Заполните анкету и нажмите «Рассчитать прогноз»",
+    caption: "вероятность ухода", threshold: "порог",
+    "v.risk": "Высокий риск ухода", "v.riskTip": "Включить клиента в список на удержание и предложить скидку",
+    "v.ok": "Низкий риск ухода", "v.okTip": "Удерживающее предложение не требуется",
+    "m.customer": "Клиент", "m.model": "Модель", "m.version": "Версия",
+    "e.local": "Проверьте числовые поля: значения вне допустимого диапазона",
+    "e.422": "Сервис отклонил данные (422)", "e.http": "Ошибка сервиса: HTTP", "e.down": "Сервис недоступен. Запущен ли он (.\\run.ps1 serve)?",
+    "o.yes": "Да", "o.no": "Нет", "o.female": "Женский", "o.male": "Мужской", "o.noInet": "Нет интернета",
+    "o.noPhone": "Нет телефонной связи", "o.dsl": "DSL", "o.fiber": "Оптоволокно",
+    "o.m2m": "Помесячный", "o.y1": "На 1 год", "o.y2": "На 2 года",
+    "o.echeck": "Электронный чек", "o.mcheck": "Чек по почте", "o.bank": "Банковский перевод (авто)", "o.card": "Кредитная карта (авто)",
+  },
+  en: {
+    docTitle: "Customer churn forecast", brand: "Churn forecast", theme: "Switch theme",
+    "health.checking": "Checking service", "health.ok": "Service is up", "health.notLoaded": "Model not loaded",
+    "health.down": "Service unavailable",
+    title: "Subscriber profile",
+    subtitle: "The model estimates the chance a customer leaves and whether a retention offer is needed",
+    presets: "Fill with an example", "preset.sample": "Dataset subscriber", "preset.risky": "High risk", "preset.loyal": "Loyal customer",
+    "sec.customer": "Customer", "sec.contract": "Contract and billing", "sec.phone": "Phone", "sec.internet": "Internet and add-ons",
+    "f.id": "Customer ID", "f.gender": "Gender", "f.senior": "Senior citizen", "f.partner": "Has a partner", "f.dependents": "Has children", "h.dependents": "or other relatives they support",
+    "f.tenure": "Tenure, months", "f.contract": "Contract type", "f.paperless": "Paperless billing", "f.payment": "Payment method",
+    "f.monthly": "Monthly charges, $", "f.total": "Total charges, $", "f.phone": "Phone service", "f.lines": "Multiple lines",
+    "f.internet": "Internet", "f.security": "Online security", "f.backup": "Online backup", "f.device": "Device protection",
+    "f.support": "Tech support", "f.tv": "Streaming TV", "f.movies": "Streaming movies",
+    "h.notUsed": "not used by the model", "h.audit": "audit only, not passed to the model",
+    "h.monthly": "above 0, up to 1000", "h.calc": "calculate: tenure × monthly",
+    submit: "Run forecast", busy: "Calculating…", note: "Gender and senior status are not passed to the model",
+    result: "Result", history: "Recent forecasts", noId: "no ID",
+    empty: "Fill in the profile and press “Run forecast”",
+    caption: "probability of churn", threshold: "threshold",
+    "v.risk": "High churn risk", "v.riskTip": "Add the customer to the retention list and offer a discount",
+    "v.ok": "Low churn risk", "v.okTip": "No retention offer needed",
+    "m.customer": "Customer", "m.model": "Model", "m.version": "Version",
+    "e.local": "Check the numeric fields: values are out of range",
+    "e.422": "The service rejected the data (422)", "e.http": "Service error: HTTP", "e.down": "Service unavailable. Is it running (.\\run.ps1 serve)?",
+    "o.yes": "Yes", "o.no": "No", "o.female": "Female", "o.male": "Male", "o.noInet": "No internet service",
+    "o.noPhone": "No phone service", "o.dsl": "DSL", "o.fiber": "Fiber optic",
+    "o.m2m": "Month-to-month", "o.y1": "One year", "o.y2": "Two years",
+    "o.echeck": "Electronic check", "o.mcheck": "Mailed check", "o.bank": "Bank transfer (automatic)", "o.card": "Credit card (automatic)",
+  },
+  uz: {
+    docTitle: "Mijozlar ketishi prognozi", brand: "Ketish prognozi", theme: "Mavzuni almashtirish",
+    "health.checking": "Servis tekshirilmoqda", "health.ok": "Servis ishlamoqda", "health.notLoaded": "Model yuklanmagan",
+    "health.down": "Servis mavjud emas",
+    title: "Abonent anketasi",
+    subtitle: "Model mijozning ketish ehtimolini baholaydi va ushlab qolish taklifi kerakligini aytadi",
+    presets: "Namuna bilan to‘ldirish", "preset.sample": "To‘plamdagi abonent", "preset.risky": "Yuqori xavf", "preset.loyal": "Sodiq mijoz",
+    "sec.customer": "Mijoz", "sec.contract": "Shartnoma va to‘lov", "sec.phone": "Telefon aloqasi", "sec.internet": "Internet va qo‘shimcha xizmatlar",
+    "f.id": "Mijoz ID", "f.gender": "Jinsi", "f.senior": "Pensioner", "f.partner": "Turmush o‘rtog‘i bor", "f.dependents": "Farzandlari bor", "h.dependents": "yoki qaramog‘idagi boshqa qarindoshlar",
+    "f.tenure": "Xizmat muddati, oy", "f.contract": "Shartnoma turi", "f.paperless": "Elektron hisob", "f.payment": "To‘lov usuli",
+    "f.monthly": "Oylik to‘lov, $", "f.total": "Jami to‘langan, $", "f.phone": "Telefon xizmati", "f.lines": "Bir nechta liniya",
+    "f.internet": "Internet", "f.security": "Onlayn himoya", "f.backup": "Onlayn zaxira nusxa", "f.device": "Qurilma himoyasi",
+    "f.support": "Texnik yordam", "f.tv": "TV striming", "f.movies": "Film striming",
+    "h.notUsed": "modelda ishlatilmaydi", "h.audit": "faqat audit uchun, modelga berilmaydi",
+    "h.monthly": "0 dan katta, 1000 gacha", "h.calc": "hisoblash: muddat × to‘lov",
+    submit: "Prognozni hisoblash", busy: "Hisoblanmoqda…", note: "Jinsi va pensioner belgisi modelga berilmaydi",
+    result: "Natija", history: "So‘nggi hisoblar", noId: "ID yo‘q",
+    empty: "Anketani to‘ldiring va «Prognozni hisoblash» tugmasini bosing",
+    caption: "ketish ehtimoli", threshold: "chegara",
+    "v.risk": "Ketish xavfi yuqori", "v.riskTip": "Mijozni ushlab qolish ro‘yxatiga kiriting va chegirma taklif qiling",
+    "v.ok": "Ketish xavfi past", "v.okTip": "Ushlab qolish taklifi kerak emas",
+    "m.customer": "Mijoz", "m.model": "Model", "m.version": "Versiya",
+    "e.local": "Raqamli maydonlarni tekshiring: qiymatlar ruxsat etilgan oraliqdan tashqarida",
+    "e.422": "Servis maʼlumotlarni rad etdi (422)", "e.http": "Servis xatosi: HTTP", "e.down": "Servis mavjud emas. U ishga tushirilganmi (.\\run.ps1 serve)?",
+    "o.yes": "Ha", "o.no": "Yo‘q", "o.female": "Ayol", "o.male": "Erkak", "o.noInet": "Internet yo‘q",
+    "o.noPhone": "Telefon aloqasi yo‘q", "o.dsl": "DSL", "o.fiber": "Optik tola",
+    "o.m2m": "Oylik", "o.y1": "1 yillik", "o.y2": "2 yillik",
+    "o.echeck": "Elektron chek", "o.mcheck": "Pochta orqali chek", "o.bank": "Bank o‘tkazmasi (avto)", "o.card": "Kredit karta (avto)",
+  },
+};
+
+// Значения — как в схеме API; подписи — из словаря.
+const OPTS = {
+  yn: [["Yes", "yes"], ["No", "no"]],
+  senior: [["0", "no"], ["1", "yes"]],
+  gender: [["Female", "female"], ["Male", "male"]],
+  inet: [["Yes", "yes"], ["No", "no"], ["No internet service", "noInet"]],
+  lines: [["Yes", "yes"], ["No", "no"], ["No phone service", "noPhone"]],
+  internet: [["DSL", "dsl"], ["Fiber optic", "fiber"], ["No", "no"]],
+  contract: [["Month-to-month", "m2m"], ["One year", "y1"], ["Two year", "y2"]],
+  payment: [["Electronic check", "echeck"], ["Mailed check", "mcheck"],
+            ["Bank transfer (automatic)", "bank"], ["Credit card (automatic)", "card"]],
+};
+
+const PRESETS = {
+  sample: {customerID: "7590-VHVEG", gender: "Female", SeniorCitizen: 0, Partner: "Yes", Dependents: "No",
+    tenure: 1, PhoneService: "No", MultipleLines: "No phone service", InternetService: "DSL",
+    OnlineSecurity: "No", OnlineBackup: "Yes", DeviceProtection: "No", TechSupport: "No",
+    StreamingTV: "No", StreamingMovies: "No", Contract: "Month-to-month", PaperlessBilling: "Yes",
+    PaymentMethod: "Electronic check", MonthlyCharges: 29.85, TotalCharges: 29.85},
+  risky: {customerID: "risk-demo", gender: "Male", SeniorCitizen: 0, Partner: "No", Dependents: "No",
+    tenure: 2, PhoneService: "Yes", MultipleLines: "Yes", InternetService: "Fiber optic",
+    OnlineSecurity: "No", OnlineBackup: "No", DeviceProtection: "No", TechSupport: "No",
+    StreamingTV: "Yes", StreamingMovies: "Yes", Contract: "Month-to-month", PaperlessBilling: "Yes",
+    PaymentMethod: "Electronic check", MonthlyCharges: 99.5, TotalCharges: 199.0},
+  loyal: {customerID: "loyal-demo", gender: "Female", SeniorCitizen: 0, Partner: "Yes", Dependents: "Yes",
+    tenure: 70, PhoneService: "Yes", MultipleLines: "No", InternetService: "DSL",
+    OnlineSecurity: "Yes", OnlineBackup: "Yes", DeviceProtection: "Yes", TechSupport: "Yes",
+    StreamingTV: "No", StreamingMovies: "No", Contract: "Two year", PaperlessBilling: "No",
+    PaymentMethod: "Bank transfer (automatic)", MonthlyCharges: 65.0, TotalCharges: 4550.0},
+};
+
+const root = document.documentElement;
+const form = document.getElementById("form");
+const $ = (n) => form.elements[n];
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+let lang = I18N[root.lang] ? root.lang : "ru";
+const t = (k) => I18N[lang][k] ?? I18N.ru[k] ?? k;
+const fmt = () => new Intl.NumberFormat(lang === "en" ? "en-US" : "ru-RU", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const pctNum = (p) => fmt().format(p * 100);
+const pct = (p) => pctNum(p) + "%";
+
+let last = null;         // последний ответ /predict
+let lastError = null;    // [ключ, детали]
+let healthState = null;  // ответ /health или "down"
+const history = [];
+
+/* ---------- язык ---------- */
+function buildOptions() {
+  form.querySelectorAll("[data-opt]").forEach(sel => {
+    const keep = sel.value;
+    sel.innerHTML = OPTS[sel.dataset.opt].map(([v, k]) => `<option value="${v}">${esc(t("o." + k))}</option>`).join("");
+    if (keep) sel.value = keep;
+  });
+}
+
+function applyLang(next) {
+  lang = next;
+  root.lang = lang;
+  localStorage.setItem("churn.lang", lang);
+  document.title = t("docTitle");
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-aria]").forEach(el => {
+    el.setAttribute("aria-label", t(el.dataset.i18nAria)); el.title = t(el.dataset.i18nAria);
+  });
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  buildOptions();
+  renderHealth();
+  renderResult(false);
+  renderHistory();
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => applyLang(b.dataset.lang)));
+
+/* ---------- тема ---------- */
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const next = root.dataset.theme === "dark" ? "light" : "dark";
+  root.dataset.theme = next;
+  localStorage.setItem("churn.theme", next);
+});
+
+/* ---------- анкета ---------- */
+// Зависимые поля: без интернета/телефона доп. услуги принимают единственное допустимое значение.
+function syncDependent() {
+  const noInet = $("InternetService").value === "No";
+  form.querySelectorAll("[data-inet]").forEach(s => {
+    if (noInet) s.value = "No internet service";
+    else if (s.value === "No internet service") s.value = "No";
+    s.disabled = noInet;
+  });
+  const noPhone = $("PhoneService").value === "No";
+  const ml = $("MultipleLines");
+  if (noPhone) ml.value = "No phone service";
+  else if (ml.value === "No phone service") ml.value = "No";
+  ml.disabled = noPhone;
+}
+$("InternetService").addEventListener("change", syncDependent);
+$("PhoneService").addEventListener("change", syncDependent);
+
+function fill(data) {
+  for (const [k, v] of Object.entries(data)) if ($(k)) $(k).value = v;
+  form.querySelectorAll(".invalid").forEach(el => el.classList.remove("invalid"));
+  syncDependent();
+}
+document.querySelectorAll("[data-preset]").forEach(b =>
+  b.addEventListener("click", () => fill(PRESETS[b.dataset.preset])));
+
+document.getElementById("calcTotal").addEventListener("click", () => {
+  const tn = Number($("tenure").value), m = Number($("MonthlyCharges").value);
+  if (tn >= 0 && m > 0) $("TotalCharges").value = (tn * m).toFixed(2);
+});
+
+function collect() {
+  const body = {};
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    if (el.type === "number") body[el.name] = el.name === "tenure" ? parseInt(el.value, 10) : parseFloat(el.value);
+    else if (el.dataset.int !== undefined) body[el.name] = Number(el.value);
+    else body[el.name] = el.value;
+  }
+  if (!body.customerID) body.customerID = null;
+  return body;
+}
+
+function validateLocal() {
+  let ok = true;
+  form.querySelectorAll("input[type=number]").forEach(el => {
+    const bad = !el.checkValidity() || el.value === "";
+    el.classList.toggle("invalid", bad);
+    ok = ok && !bad;
+  });
+  return ok;
+}
+
+/* ---------- результат ---------- */
+const resultBox = document.getElementById("result");
+
+function scaleHTML(p, thr, kind) {
+  const end = thr > 0.8 ? " end" : "";
+  return `
+    <div class="scale ${kind}">
+      <div class="track">
+        ${thr != null ? `<div class="zone" style="left:${thr * 100}%"></div>` : ""}
+        <div class="fill" data-p="${p ?? 0}"></div>
+        ${p != null ? `<div class="pin" data-p="${p}"></div>` : ""}
+        ${thr != null ? `<div class="thr${end}" style="left:${thr * 100}%"><span>${t("threshold")} ${pct(thr)}</span></div>` : ""}
+      </div>
+      <div class="ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+    </div>`;
+}
+
+function renderResult(animate) {
+  const idBox = document.getElementById("resultId");
+  if (lastError) {
+    idBox.textContent = "";
+    resultBox.innerHTML = `<div class="error enter">${esc(t(lastError[0]))}${lastError[1] ? esc(lastError[1]) : ""}</div>`;
+    return;
+  }
+  if (!last) {
+    idBox.textContent = "";
+    resultBox.innerHTML = `
+      <div class="figure empty"><span class="v">—</span></div>
+      <div class="caption">${t("caption")}</div>
+      ${scaleHTML(null, null, "")}
+      <p class="empty-note">${esc(t("empty"))}</p>`;
+    return;
+  }
+  const r = last, kind = r.retain_offer ? "risk" : "ok";
+  idBox.textContent = r.customerID || t("noId");
+  resultBox.innerHTML = `
+    <div class="${animate ? "enter" : ""}">
+      <div class="figure ${kind}"><span class="v">${pctNum(r.churn_probability)}</span><span class="u">%</span></div>
+      <div class="caption">${t("caption")}</div>
+      ${scaleHTML(r.churn_probability, r.threshold, kind)}
+      <div class="verdict ${kind}">
+        <span class="dot"></span><strong>${t(kind === "risk" ? "v.risk" : "v.ok")}</strong>
+        <p>${t(kind === "risk" ? "v.riskTip" : "v.okTip")}</p>
+      </div>
+      <dl>
+        <dt>${t("m.customer")}</dt><dd>${r.customerID ? esc(r.customerID) : "—"}</dd>
+        <dt>${t("m.model")}</dt><dd>${esc(r.model)}</dd>
+        <dt>${t("m.version")}</dt><dd>${esc(r.model_version)}</dd>
+      </dl>
+    </div>`;
+  const place = () => resultBox.querySelectorAll("[data-p]").forEach(el => {
+    const p = Number(el.dataset.p);
+    el.style.transform = el.classList.contains("fill") ? `scaleX(${p})` : `translateX(${p * 100}%)`;
+  });
+  if (animate) requestAnimationFrame(() => requestAnimationFrame(place)); else {
+    resultBox.querySelectorAll(".fill, .pin").forEach(el => el.style.transition = "none");
+    place();
+  }
+}
+
+function renderHistory() {
+  const list = document.getElementById("history");
+  list.innerHTML = history.map(h => {
+    const kind = h.retain_offer ? "risk" : "ok";
+    return `<li>
+      <span class="id">${h.customerID ? esc(h.customerID) : esc(t("noId"))}</span>
+      <span class="mini"><span class="thr" style="left:${h.threshold * 100}%"></span><i class="${kind}" style="left:${h.churn_probability * 100}%"></i></span>
+      <span class="p ${kind}">${pct(h.churn_probability)}</span>
+    </li>`;
+  }).join("");
+  document.getElementById("historyBox").hidden = history.length === 0;
+}
+
+function showResult(r) {
+  last = r; lastError = null;
+  history.unshift(r);
+  history.length = Math.min(history.length, 5);
+  renderResult(true);
+  renderHistory();
+}
+
+function showError(key, detail = "") {
+  lastError = [key, detail];
+  renderResult(true);
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!validateLocal()) return showError("e.local");
+  const btn = document.getElementById("submit");
+  btn.disabled = true;
+  btn.textContent = t("busy");
+  try {
+    const r = await fetch("/predict", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(collect()),
+    });
+    const data = await r.json();
+    if (r.status === 422) {
+      const lines = (data.detail || []).map(d => `• ${d.loc.slice(1).join(".")}: ${d.msg}`);
+      showError("e.422", "\n" + lines.join("\n"));
+    } else if (!r.ok) {
+      showError("e.http", " " + r.status);
+    } else {
+      showResult(data);
+    }
+  } catch (err) {
+    showError("e.down");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t("submit");
+  }
+});
+
+/* ---------- состояние сервиса ---------- */
+function renderHealth() {
+  const box = document.getElementById("health");
+  const h = healthState;
+  if (!h) {
+    box.innerHTML = `<span class="dot"></span><span class="txt">${t("health.checking")}</span>`;
+  } else if (h === "down") {
+    box.innerHTML = `<span class="dot bad"></span><span class="txt">${t("health.down")}</span>`;
+  } else if (h.status === "ok") {
+    box.innerHTML = `<span class="dot ok"></span><span class="txt">${t("health.ok")}</span>
+      <span class="meta num">${esc(h.model)} · ${esc(h.model_version)}</span>`;
+  } else {
+    box.innerHTML = `<span class="dot bad"></span><span class="txt">${t("health.notLoaded")}</span>`;
+  }
+}
+
+async function checkHealth() {
+  try { healthState = await (await fetch("/health")).json(); }
+  catch { healthState = "down"; }
+  renderHealth();
+}
+
+applyLang(lang);
+fill(PRESETS.sample);
+checkHealth();
+</script>
+</body>
+</html>

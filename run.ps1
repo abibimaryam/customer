@@ -1,4 +1,4 @@
-<#
+﻿<#
   Аналог Makefile для Windows PowerShell.
   Использование:  .\run.ps1 <цель>      (окружение: conda activate churn)
   Цели: install, data, checks, calc, train, evaluate, gate, psi, lint, test,

@@ -50,3 +50,10 @@ def test_protected_not_used(client, valid):
     a = client.post("/predict", json=valid | {"gender": "Female", "SeniorCitizen": 0}).json()
     b = client.post("/predict", json=valid | {"gender": "Male", "SeniorCitizen": 1}).json()
     assert a["churn_probability"] == b["churn_probability"]
+
+
+def test_index_page(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    assert "/predict" in r.text
