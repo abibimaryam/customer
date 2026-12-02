@@ -1,0 +1,13 @@
+# данные не коммитим — их скачивает src/download_data.py
+data/raw/*
+data/processed/*
+!data/**/.gitkeep
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+# артефакты обучения воспроизводятся командой .\run.ps1 all
+models/*
+!models/.gitkeep
+reports/predictions_*.csv

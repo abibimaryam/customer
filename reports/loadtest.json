@@ -1,0 +1,465 @@
+{
+  "machine": {
+    "os": "Windows-10-10.0.26200-SP0",
+    "cpu_count": 12,
+    "python": "3.11.18"
+  },
+  "criteria": {
+    "step_seconds": 6,
+    "p95_limit_ms": 100.0,
+    "min_achieved_share": 0.95,
+    "max_error_rate": 0.01
+  },
+  "omp_num_threads": 1,
+  "client_processes": 4,
+  "model_inference": {
+    "mean_ms": 12.219169334275648,
+    "p95_ms": 21.281509994878434
+  },
+  "runs": {
+    "1": {
+      "repeats": [
+        {
+          "sequential": {
+            "n": 300,
+            "mean_ms": 12.54268699985308,
+            "p95_ms": 16.13534501520917
+          },
+          "max_sustainable_rps": 25,
+          "max_throughput_rps": 75,
+          "steps": [
+            {
+              "target_rps": 25,
+              "achieved_rps": 25.4,
+              "mean_ms": 63.52,
+              "p95_ms": 80.38,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 50,
+              "achieved_rps": 50.1,
+              "mean_ms": 68.39,
+              "p95_ms": 213.58,
+              "error_rate": 0.0,
+              "sustainable": false,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 75,
+              "achieved_rps": 75.1,
+              "mean_ms": 73.08,
+              "p95_ms": 142.61,
+              "error_rate": 0.0,
+              "sustainable": false,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 100,
+              "achieved_rps": 79.0,
+              "mean_ms": 1149.39,
+              "p95_ms": 2901.1,
+              "error_rate": 0.0,
+              "sustainable": false,
+              "throughput_ok": false
+            }
+          ],
+          "client_ceiling_health_rps": 800
+        },
+        {
+          "sequential": {
+            "n": 300,
+            "mean_ms": 12.602408332168125,
+            "p95_ms": 15.990990024874918
+          },
+          "max_sustainable_rps": 50,
+          "max_throughput_rps": 75,
+          "steps": [
+            {
+              "target_rps": 25,
+              "achieved_rps": 25.4,
+              "mean_ms": 63.34,
+              "p95_ms": 77.68,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 50,
+              "achieved_rps": 50.3,
+              "mean_ms": 62.74,
+              "p95_ms": 86.55,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 75,
+              "achieved_rps": 75.0,
+              "mean_ms": 62.95,
+              "p95_ms": 119.32,
+              "error_rate": 0.0,
+              "sustainable": false,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 100,
+              "achieved_rps": 78.8,
+              "mean_ms": 1445.34,
+              "p95_ms": 3994.77,
+              "error_rate": 0.0,
+              "sustainable": false,
+              "throughput_ok": false
+            }
+          ]
+        }
+      ],
+      "sla_rps_range": [
+        25,
+        50
+      ],
+      "throughput_rps_range": [
+        75,
+        75
+      ],
+      "sequential_mean_ms": 12.572547666010603,
+      "sequential_p95_ms": 16.063167520042043
+    },
+    "4": {
+      "repeats": [
+        {
+          "sequential": {
+            "n": 300,
+            "mean_ms": 11.844029333054399,
+            "p95_ms": 13.34443001251202
+          },
+          "max_sustainable_rps": 200,
+          "max_throughput_rps": 250,
+          "steps": [
+            {
+              "target_rps": 25,
+              "achieved_rps": 25.4,
+              "mean_ms": 45.51,
+              "p95_ms": 64.78,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 50,
+              "achieved_rps": 50.4,
+              "mean_ms": 30.49,
+              "p95_ms": 50.75,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 75,
+              "achieved_rps": 75.2,
+              "mean_ms": 32.33,
+              "p95_ms": 56.92,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 100,
+              "achieved_rps": 100.2,
+              "mean_ms": 20.21,
+              "p95_ms": 49.53,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 150,
+              "achieved_rps": 150.1,
+              "mean_ms": 24.01,
+              "p95_ms": 58.09,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 200,
+              "achieved_rps": 199.3,
+              "mean_ms": 50.64,
+              "p95_ms": 77.27,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 250,
+              "achieved_rps": 247.3,
+              "mean_ms": 115.92,
+              "p95_ms": 210.27,
+              "error_rate": 0.0,
+              "sustainable": false,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 300,
+              "achieved_rps": 243.0,
+              "mean_ms": 1185.98,
+              "p95_ms": 2139.97,
+              "error_rate": 0.0,
+              "sustainable": false,
+              "throughput_ok": false
+            }
+          ],
+          "client_ceiling_health_rps": 250
+        },
+        {
+          "sequential": {
+            "n": 300,
+            "mean_ms": 12.087944666078934,
+            "p95_ms": 14.136460004374388
+          },
+          "max_sustainable_rps": 200,
+          "max_throughput_rps": 250,
+          "steps": [
+            {
+              "target_rps": 25,
+              "achieved_rps": 25.4,
+              "mean_ms": 34.8,
+              "p95_ms": 60.79,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 50,
+              "achieved_rps": 50.3,
+              "mean_ms": 45.14,
+              "p95_ms": 71.02,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 75,
+              "achieved_rps": 75.2,
+              "mean_ms": 29.24,
+              "p95_ms": 53.78,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 100,
+              "achieved_rps": 100.6,
+              "mean_ms": 22.0,
+              "p95_ms": 60.33,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 150,
+              "achieved_rps": 149.8,
+              "mean_ms": 29.57,
+              "p95_ms": 60.15,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 200,
+              "achieved_rps": 199.2,
+              "mean_ms": 29.6,
+              "p95_ms": 69.93,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 250,
+              "achieved_rps": 248.4,
+              "mean_ms": 86.27,
+              "p95_ms": 176.63,
+              "error_rate": 0.0,
+              "sustainable": false,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 300,
+              "achieved_rps": 241.3,
+              "mean_ms": 1117.04,
+              "p95_ms": 2159.3,
+              "error_rate": 0.0,
+              "sustainable": false,
+              "throughput_ok": false
+            }
+          ]
+        }
+      ],
+      "sla_rps_range": [
+        200,
+        200
+      ],
+      "throughput_rps_range": [
+        250,
+        250
+      ],
+      "sequential_mean_ms": 11.965986999566667,
+      "sequential_p95_ms": 13.740445008443205
+    },
+    "5": {
+      "repeats": [
+        {
+          "sequential": {
+            "n": 300,
+            "mean_ms": 11.946160666217716,
+            "p95_ms": 13.83824498334434
+          },
+          "max_sustainable_rps": 75,
+          "max_throughput_rps": 75,
+          "steps": [
+            {
+              "target_rps": 25,
+              "achieved_rps": 25.5,
+              "mean_ms": 34.44,
+              "p95_ms": 58.91,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 50,
+              "achieved_rps": 50.4,
+              "mean_ms": 32.44,
+              "p95_ms": 51.56,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 75,
+              "achieved_rps": 75.3,
+              "mean_ms": 36.69,
+              "p95_ms": 60.53,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 100,
+              "achieved_rps": 44.4,
+              "mean_ms": 25.84,
+              "p95_ms": 52.64,
+              "error_rate": 0.0067,
+              "sustainable": false,
+              "throughput_ok": false
+            }
+          ],
+          "client_ceiling_health_rps": 200
+        },
+        {
+          "sequential": {
+            "n": 300,
+            "mean_ms": 12.663834668734731,
+            "p95_ms": 14.946080031222671
+          },
+          "max_sustainable_rps": 200,
+          "max_throughput_rps": 300,
+          "steps": [
+            {
+              "target_rps": 25,
+              "achieved_rps": 25.4,
+              "mean_ms": 42.94,
+              "p95_ms": 66.81,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 50,
+              "achieved_rps": 50.0,
+              "mean_ms": 35.34,
+              "p95_ms": 56.4,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 75,
+              "achieved_rps": 75.0,
+              "mean_ms": 35.76,
+              "p95_ms": 73.03,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 100,
+              "achieved_rps": 100.1,
+              "mean_ms": 18.98,
+              "p95_ms": 43.58,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 150,
+              "achieved_rps": 149.8,
+              "mean_ms": 30.11,
+              "p95_ms": 56.97,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 200,
+              "achieved_rps": 199.2,
+              "mean_ms": 43.26,
+              "p95_ms": 95.66,
+              "error_rate": 0.0,
+              "sustainable": true,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 250,
+              "achieved_rps": 248.0,
+              "mean_ms": 50.8,
+              "p95_ms": 117.43,
+              "error_rate": 0.0,
+              "sustainable": false,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 300,
+              "achieved_rps": 292.3,
+              "mean_ms": 187.49,
+              "p95_ms": 314.99,
+              "error_rate": 0.0,
+              "sustainable": false,
+              "throughput_ok": true
+            },
+            {
+              "target_rps": 350,
+              "achieved_rps": 257.3,
+              "mean_ms": 1538.02,
+              "p95_ms": 2781.63,
+              "error_rate": 0.0,
+              "sustainable": false,
+              "throughput_ok": false
+            }
+          ]
+        }
+      ],
+      "sla_rps_range": [
+        75,
+        200
+      ],
+      "throughput_rps_range": [
+        75,
+        300
+      ],
+      "sequential_mean_ms": 12.304997667476224,
+      "sequential_p95_ms": 14.392162507283505
+    }
+  }
+}

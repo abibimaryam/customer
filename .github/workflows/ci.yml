@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install ruff==0.17.6
+      - run: ruff check .
+
+  train-test:
+    needs: lint
+    runs-on: ubuntu-latest
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt kaggle
+      - name: Данные (Kaggle при наличии секретов, иначе OpenML 42178)
+        run: python -m src.download_data
+      - run: python -m src.data_checks
+      - run: python calc_variant.py
+      - run: python -m src.train
+      - run: python -m src.evaluate
+      - name: Ворота качества (F1, recall, ECE)
+        run: python -m src.quality_gate
+      - run: python -m monitoring.psi
+      - run: pytest -q
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model-and-reports
+          path: |
+            models/
+            reports/
+
+  docker:
+    needs: train-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: model-and-reports
+      - run: docker build -t churn-service .
+      - name: Smoke-тест контейнера
+        run: |
+          docker run -d --name svc -p 8000:8000 churn-service
+          for i in $(seq 1 30); do curl -fs localhost:8000/health && break; sleep 1; done
+          curl -fs localhost:8000/health
+          test "$(docker exec svc whoami)" = "app"
+          curl -fs -X POST localhost:8000/predict -H 'Content-Type: application/json' \
+            -d @loadtest/sample_customer.json

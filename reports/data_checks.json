@@ -1,0 +1,541 @@
+{
+  "file": "WA_Fn-UseC_-Telco-Customer-Churn.csv",
+  "sha256": "88be4b93fbe0cc83421af1c503794c97c342eca914c1576db7c276e61d61358a",
+  "shape": [
+    7043,
+    21
+  ],
+  "raw": {
+    "all_passed": false,
+    "checks": [
+      {
+        "check": "row_count",
+        "passed": true,
+        "expected": 7043,
+        "actual": 7043
+      },
+      {
+        "check": "columns",
+        "passed": true,
+        "missing": [],
+        "extra": []
+      },
+      {
+        "check": "dtype_numeric:SeniorCitizen",
+        "passed": true,
+        "dtype": "int64"
+      },
+      {
+        "check": "dtype_numeric:tenure",
+        "passed": true,
+        "dtype": "int64"
+      },
+      {
+        "check": "dtype_numeric:MonthlyCharges",
+        "passed": true,
+        "dtype": "float64"
+      },
+      {
+        "check": "dtype_numeric:TotalCharges",
+        "passed": false,
+        "dtype": "str",
+        "non_numeric_count": 11,
+        "non_numeric_values": [
+          "' '"
+        ],
+        "tenure_of_non_numeric": [
+          0
+        ],
+        "customer_ids": [
+          "4472-LVYGI",
+          "3115-CZMZD",
+          "5709-LVOEQ",
+          "4367-NUYAO",
+          "1371-DWPAZ",
+          "7644-OMVMY",
+          "3213-VVOLG",
+          "2520-SGTTA",
+          "2923-ARZLG",
+          "4075-WKNIU",
+          "2775-SEFEE"
+        ]
+      },
+      {
+        "check": "missing_values",
+        "passed": false,
+        "nan": 0,
+        "blank_strings": 11,
+        "by_column": {
+          "TotalCharges": 11
+        }
+      },
+      {
+        "check": "range:tenure",
+        "passed": true,
+        "rule": "tenure >= 0",
+        "violations": 0,
+        "unparsed": 0,
+        "min": 0.0,
+        "max": 72.0
+      },
+      {
+        "check": "range:MonthlyCharges",
+        "passed": true,
+        "rule": "MonthlyCharges > 0",
+        "violations": 0,
+        "unparsed": 0,
+        "min": 18.25,
+        "max": 118.75
+      },
+      {
+        "check": "range:TotalCharges",
+        "passed": false,
+        "rule": "TotalCharges >= 0",
+        "violations": 0,
+        "unparsed": 11,
+        "min": 18.8,
+        "max": 8684.8
+      },
+      {
+        "check": "categories:gender",
+        "passed": true,
+        "allowed": [
+          "Female",
+          "Male"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:SeniorCitizen",
+        "passed": true,
+        "allowed": [
+          "0",
+          "1"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:Partner",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:Dependents",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:PhoneService",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:MultipleLines",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No phone service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:InternetService",
+        "passed": true,
+        "allowed": [
+          "DSL",
+          "Fiber optic",
+          "No"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:OnlineSecurity",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No internet service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:OnlineBackup",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No internet service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:DeviceProtection",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No internet service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:TechSupport",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No internet service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:StreamingTV",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No internet service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:StreamingMovies",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No internet service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:Contract",
+        "passed": true,
+        "allowed": [
+          "Month-to-month",
+          "One year",
+          "Two year"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:PaperlessBilling",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:PaymentMethod",
+        "passed": true,
+        "allowed": [
+          "Bank transfer (automatic)",
+          "Credit card (automatic)",
+          "Electronic check",
+          "Mailed check"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:Churn",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "duplicates:customerID",
+        "passed": true,
+        "count": 0
+      },
+      {
+        "check": "info:duplicate_feature_rows",
+        "passed": true,
+        "count": 22
+      },
+      {
+        "check": "info:target_balance",
+        "passed": true,
+        "counts": {
+          "No": 5174,
+          "Yes": 1869
+        },
+        "positive_rate": 0.2654
+      }
+    ]
+  },
+  "cleaning_actions": [
+    "TotalCharges: pd.to_numeric(errors='coerce'); пустые строки только при tenure=0 -> заменены на 0.0 (начислений ещё не было)"
+  ],
+  "clean": {
+    "all_passed": true,
+    "checks": [
+      {
+        "check": "row_count",
+        "passed": true,
+        "expected": 7043,
+        "actual": 7043
+      },
+      {
+        "check": "columns",
+        "passed": true,
+        "missing": [],
+        "extra": []
+      },
+      {
+        "check": "dtype_numeric:SeniorCitizen",
+        "passed": true,
+        "dtype": "int64"
+      },
+      {
+        "check": "dtype_numeric:tenure",
+        "passed": true,
+        "dtype": "int64"
+      },
+      {
+        "check": "dtype_numeric:MonthlyCharges",
+        "passed": true,
+        "dtype": "float64"
+      },
+      {
+        "check": "dtype_numeric:TotalCharges",
+        "passed": true,
+        "dtype": "float64"
+      },
+      {
+        "check": "missing_values",
+        "passed": true,
+        "nan": 0,
+        "blank_strings": 0,
+        "by_column": {}
+      },
+      {
+        "check": "range:tenure",
+        "passed": true,
+        "rule": "tenure >= 0",
+        "violations": 0,
+        "unparsed": 0,
+        "min": 0.0,
+        "max": 72.0
+      },
+      {
+        "check": "range:MonthlyCharges",
+        "passed": true,
+        "rule": "MonthlyCharges > 0",
+        "violations": 0,
+        "unparsed": 0,
+        "min": 18.25,
+        "max": 118.75
+      },
+      {
+        "check": "range:TotalCharges",
+        "passed": true,
+        "rule": "TotalCharges >= 0",
+        "violations": 0,
+        "unparsed": 0,
+        "min": 0.0,
+        "max": 8684.8
+      },
+      {
+        "check": "categories:gender",
+        "passed": true,
+        "allowed": [
+          "Female",
+          "Male"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:SeniorCitizen",
+        "passed": true,
+        "allowed": [
+          "0",
+          "1"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:Partner",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:Dependents",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:PhoneService",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:MultipleLines",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No phone service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:InternetService",
+        "passed": true,
+        "allowed": [
+          "DSL",
+          "Fiber optic",
+          "No"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:OnlineSecurity",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No internet service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:OnlineBackup",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No internet service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:DeviceProtection",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No internet service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:TechSupport",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No internet service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:StreamingTV",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No internet service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:StreamingMovies",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes",
+          "No internet service"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:Contract",
+        "passed": true,
+        "allowed": [
+          "Month-to-month",
+          "One year",
+          "Two year"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:PaperlessBilling",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:PaymentMethod",
+        "passed": true,
+        "allowed": [
+          "Bank transfer (automatic)",
+          "Credit card (automatic)",
+          "Electronic check",
+          "Mailed check"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "categories:Churn",
+        "passed": true,
+        "allowed": [
+          "No",
+          "Yes"
+        ],
+        "unexpected": []
+      },
+      {
+        "check": "duplicates:customerID",
+        "passed": true,
+        "count": 0
+      },
+      {
+        "check": "info:duplicate_feature_rows",
+        "passed": true,
+        "count": 22
+      },
+      {
+        "check": "info:target_balance",
+        "passed": true,
+        "counts": {
+          "No": 5174,
+          "Yes": 1869
+        },
+        "positive_rate": 0.2654
+      }
+    ]
+  }
+}
